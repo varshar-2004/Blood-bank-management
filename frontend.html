@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Blood Bank Management — Frontend</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:20px;background:#f6f8fb}
+    h1{font-size:20px;margin-bottom:6px}
+    .card{background:#fff;padding:16px;border-radius:8px;box-shadow:0 2px 8px rgba(20,20,50,0.06);margin-bottom:14px}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    label{display:block;font-size:13px;margin-bottom:6px;color:#333}
+    input,select,button{padding:8px 10px;border-radius:6px;border:1px solid #ddd;font-size:14px}
+    button{background:#007bff;color:#fff;border:none;cursor:pointer}
+    button.secondary{background:#6c757d}
+    .small{font-size:13px;color:#555}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    .muted{color:#666;font-size:13px}
+    .flex{display:flex;gap:8px;align-items:center}
+    .col{flex:1;min-width:200px}
+    pre{background:#f4f6fa;padding:10px;border-radius:6px;overflow:auto}
+    .notice{font-size:13px;color:#555;margin-bottom:8px}
+  </style>
+</head>
+<body>
+
+  <h1>Blood Bank Management — Frontend</h1>
+  <div class="notice">This frontend expects a REST backend at <code>http://localhost:8080</code>. See API spec below.</div>
+
+  <div class="card">
+    <strong>Add Donor</strong>
+    <div class="row" style="margin-top:8px;">
+      <div class="col">
+        <label>ID <input id="donorId" /></label>
+      </div>
+      <div class="col">
+        <label>Name <input id="donorName" /></label>
+      </div>
+      <div class="col">
+        <label>Blood Group
+          <select id="donorBg">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </label>
+      </div>
+      <div style="min-width:120px">
+        <label>Age <input id="donorAge" type="number" min="0" /></label>
+      </div>
+      <div style="min-width:160px">
+        <label>Contact <input id="donorContact" /></label>
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <button onclick="addDonor()">Add Donor</button>
+      <button class="secondary" onclick="loadDonors()">Refresh Donors</button>
+    </div>
+    <div id="donorMsg" class="small muted" style="margin-top:8px"></div>
+    <div id="donorList"></div>
+  </div>
+
+  <div class="card">
+    <strong>Add Recipient</strong>
+    <div class="row" style="margin-top:8px;">
+      <div class="col">
+        <label>ID <input id="recId" /></label>
+      </div>
+      <div class="col">
+        <label>Name <input id="recName" /></label>
+      </div>
+      <div class="col">
+        <label>Blood Group
+          <select id="recBg">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </label>
+      </div>
+      <div style="min-width:120px">
+        <label>Age <input id="recAge" type="number" min="0" /></label>
+      </div>
+      <div style="min-width:160px">
+        <label>Contact <input id="recContact" /></label>
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <button onclick="addRecipient()">Add Recipient</button>
+      <button class="secondary" onclick="loadRecipients()">Refresh Recipients</button>
+    </div>
+    <div id="recMsg" class="small muted" style="margin-top:8px"></div>
+    <div id="recList"></div>
+  </div>
+
+  <div class="card">
+    <strong>Manage Blood Stock</strong>
+    <div class="row" style="margin-top:8px;">
+      <div style="min-width:160px">
+        <label>Blood Group
+          <select id="stockBg">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>O+</option><option>O-</option><option>AB+</option><option>AB-</option>
+          </select>
+        </label>
+      </div>
+      <div style="min-width:120px">
+        <label>Qty <input id="stockQty" type="number" min="1" value="1" /></label>
+      </div>
+      <div class="flex">
+        <button onclick="addStock()">Add Stock</button>
+        <button class="secondary" onclick="removeStock()">Remove Stock</button>
+        <button class="secondary" onclick="loadStock()">View Stock</button>
+      </div>
+    </div>
+    <div id="stockMsg" class="small muted" style="margin-top:8px"></div>
+    <div id="stockTable"></div>
+  </div>
+
+  <div class="card">
+    <strong>API / Debug</strong>
+    <div class="muted small">Backend base URL: <code id="baseUrl">http://localhost:8080</code></div>
+    <div style="margin-top:8px">
+      <button onclick="testPing()">Ping Backend</button>
+      <span id="pingRes" class="small muted"></span>
+    </div>
+
+    <div style="margin-top:12px">
+      <strong>API Spec (expected)</strong>
+      <pre>
+GET  /donors           -> [ {id,name,bloodGroup,age,contact}, ... ]
+POST /donors           -> body: {id,name,bloodGroup,age,contact}  returns 201
+
+GET  /recipients       -> [ {id,name,bloodGroup,age,contact}, ... ]
+POST /recipients       -> body: {id,name,bloodGroup,age,contact}  returns 201
+
+GET  /stock            -> { "A+": 3, "O-": 1, ... }
+POST /stock            -> body: {bloodGroup: "A+", qty: 5}  (add)
+DELETE /stock          -> body: {bloodGroup: "A+", qty: 2}  (remove)
+      </pre>
+    </div>
+  </div>
+
+<script>
+const BASE = (document.getElementById('baseUrl').textContent || 'http://localhost:8080').trim();
+
+async function handleFetch(url, opts = {}) {
+  try {
+    const res = await fetch(url, opts);
+    const text = await res.text();
+    let data;
+    try { data = text ? JSON.parse(text) : null; } catch(e){ data = text; }
+    return { ok: res.ok, status: res.status, data };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+/* Donors */
+async function addDonor() {
+  const id = document.getElementById('donorId').value.trim();
+  const name = document.getElementById('donorName').value.trim();
+  const bloodGroup = document.getElementById('donorBg').value;
+  const age = parseInt(document.getElementById('donorAge').value || 0);
+  const contact = document.getElementById('donorContact').value.trim();
+  if(!id || !name) { showMsg('donorMsg','Please enter ID and Name'); return; }
+
+  const r = await handleFetch(BASE + '/donors', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({id,name,bloodGroup,age,contact})
+  });
+  showMsg('donorMsg', r.ok ? 'Donor added.' : `Error (${r.status}) ${r.error||JSON.stringify(r.data)}`);
+  loadDonors();
+}
+
+async function loadDonors(){
+  const r = await handleFetch(BASE + '/donors');
+  const container = document.getElementById('donorList');
+  if(!r.ok){ container.innerHTML = `<div class="small muted">Failed to fetch donors</div>`; return; }
+  const arr = r.data || [];
+  if(arr.length === 0) { container.innerHTML = '<div class="small muted">No donors</div>'; return; }
+
+  let html = '<table><thead><tr><th>ID</th><th>Name</th><th>BG</th><th>Age</th><th>Contact</th></tr></thead><tbody>';
+  for(const d of arr) html += `<tr><td>${escapeHtml(d.id)}</td><td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.bloodGroup)}</td><td>${escapeHtml(d.age)}</td><td>${escapeHtml(d.contact)}</td></tr>`;
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+/* Recipients */
+async function addRecipient(){
+  const id = document.getElementById('recId').value.trim();
+  const name = document.getElementById('recName').value.trim();
+  const bloodGroup = document.getElementById('recBg').value;
+  const age = parseInt(document.getElementById('recAge').value || 0);
+  const contact = document.getElementById('recContact').value.trim();
+  if(!id || !name) { showMsg('recMsg','Please enter ID and Name'); return; }
+
+  const r = await handleFetch(BASE + '/recipients', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id,name,bloodGroup,age,contact})
+  });
+  showMsg('recMsg', r.ok ? 'Recipient added.' : `Error (${r.status}) ${r.error||JSON.stringify(r.data)}`);
+  loadRecipients();
+}
+
+async function loadRecipients(){
+  const r = await handleFetch(BASE + '/recipients');
+  const container = document.getElementById('recList');
+  if(!r.ok){ container.innerHTML = `<div class="small muted">Failed to fetch recipients</div>`; return; }
+  const arr = r.data || [];
+  if(arr.length === 0) { container.innerHTML = '<div class="small muted">No recipients</div>'; return; }
+
+  let html = '<table><thead><tr><th>ID</th><th>Name</th><th>BG</th><th>Age</th><th>Contact</th></tr></thead><tbody>';
+  for(const d of arr) html += `<tr><td>${escapeHtml(d.id)}</td><td>${escapeHtml(d.name)}</td><td>${escapeHtml(d.bloodGroup)}</td><td>${escapeHtml(d.age)}</td><td>${escapeHtml(d.contact)}</td></tr>`;
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+/* Stock */
+async function addStock(){
+  const bg = document.getElementById('stockBg').value;
+  const qty = parseInt(document.getElementById('stockQty').value || 0);
+  if(qty <= 0) { showMsg('stockMsg','Quantity must be > 0'); return; }
+
+  const r = await handleFetch(BASE + '/stock', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({bloodGroup:bg, qty})
+  });
+  showMsg('stockMsg', r.ok ? 'Stock updated.' : `Error (${r.status}) ${r.error||JSON.stringify(r.data)}`);
+  loadStock();
+}
+
+async function removeStock(){
+  const bg = document.getElementById('stockBg').value;
+  const qty = parseInt(document.getElementById('stockQty').value || 0);
+  if(qty <= 0) { showMsg('stockMsg','Quantity must be > 0'); return; }
+
+  // backend DELETE with JSON body; some servers require POST /stock/remove instead.
+  const r = await handleFetch(BASE + '/stock', {
+    method:'DELETE', headers:{'Content-Type':'application/json'}, body: JSON.stringify({bloodGroup:bg, qty})
+  });
+  showMsg('stockMsg', r.ok ? 'Stock removed.' : `Error (${r.status}) ${r.error||JSON.stringify(r.data)}`);
+  loadStock();
+}
+
+async function loadStock(){
+  const r = await handleFetch(BASE + '/stock');
+  const container = document.getElementById('stockTable');
+  if(!r.ok){ container.innerHTML = `<div class="small muted">Failed to fetch stock</div>`; return; }
+  const obj = r.data || {};
+  let html = '<table><thead><tr><th>Blood Group</th><th>Units</th></tr></thead><tbody>';
+  for(const k of Object.keys(obj)) html += `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(obj[k])}</td></tr>`;
+  html += '</tbody></table>';
+  container.innerHTML = html;
+}
+
+/* Ping */
+async function testPing(){
+  document.getElementById('pingRes').textContent = ' pinging...';
+  const r = await handleFetch(BASE + '/ping');
+  if(r.ok) document.getElementById('pingRes').textContent = ` OK (${r.status})`;
+  else document.getElementById('pingRes').textContent = `Failed: ${r.error||r.status}`;
+}
+
+/* Utils */
+function showMsg(id, text){
+  const el = document.getElementById(id);
+  el.textContent = text;
+  setTimeout(()=>{ if(el.textContent === text) el.textContent = ''; }, 3500);
+}
+function escapeHtml(s){ if(s === undefined || s === null) return ''; return String(s).replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]); }
+
+/* initial load */
+loadDonors();
+loadRecipients();
+loadStock();
+</script>
+</body>
+</html>

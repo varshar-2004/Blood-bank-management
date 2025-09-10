@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Blood Bank Management</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Blood Bank Management</h1>
+
+  <div>
+    <input type="text" id="donorName" placeholder="Enter Donor Name">
+    <button onclick="addDonor()">Add Donor</button>
+  </div>
+
+  <h2>Donor List</h2>
+  <ul id="donorList"></ul>
+
+  <script>
+    async function addDonor() {
+      const name = document.getElementById("donorName").value;
+      if (!name) return alert("Please enter a name");
+
+      await fetch(`/add?name=${encodeURIComponent(name)}`);
+      loadDonors();
+    }
+
+    async function loadDonors() {
+      const res = await fetch("/donors");
+      const text = await res.text();
+      const donors = text ? text.split(",") : [];
+
+      const donorList = document.getElementById("donorList");
+      donorList.innerHTML = "";
+      donors.forEach(d => {
+        const li = document.createElement("li");
+        li.textContent = d;
+        donorList.appendChild(li);
+      });
+    }
+
+    window.onload = loadDonors;
+  </script>
+</body>
+</html>

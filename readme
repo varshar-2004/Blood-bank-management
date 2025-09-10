@@ -1,0 +1,11 @@
+# Blood Bank Management System
+
+A simple Blood Bank Management System in Java using HttpServer.
+
+Features:
+- Add donor with blood type
+- View donor list
+- View blood stock
+- Delete donors
+
+Frontend integrated with Java backend.
